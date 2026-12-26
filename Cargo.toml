@@ -7,7 +7,11 @@ description = "A local flight recorder for agent sessions: every tool call, prom
 
 repository = "https://gitlab.com/Aloysiusvonf.ck/dashcam"
 
+[features]
+gui = ["dep:eframe"]
+
 [dependencies]
+eframe = { version = "0.28", optional = true, default-features = false, features = ["glow", "default_fonts"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

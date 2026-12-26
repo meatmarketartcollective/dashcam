@@ -72,7 +72,7 @@ pub fn aggregate(events: &[Event], prices: &[PriceRow]) -> Vec<CostRow> {
     rows
 }
 
-fn kind_label(kind: EventKind) -> &'static str {
+pub(crate) fn kind_label(kind: EventKind) -> &'static str {
     match kind {
         EventKind::NetworkHop => "hop",
         EventKind::ModelTurn => "model",
@@ -82,7 +82,7 @@ fn kind_label(kind: EventKind) -> &'static str {
     }
 }
 
-fn truncate(s: &str, max: usize) -> String {
+pub(crate) fn truncate(s: &str, max: usize) -> String {
     if s.chars().count() <= max {
         return s.to_string();
     }

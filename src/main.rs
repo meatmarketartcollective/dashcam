@@ -217,9 +217,32 @@ enum Command {
         #[arg(long)]
         prices: Option<String>,
     },
+    /// Browse the timeline in a desktop window (built with --features gui)
+    #[cfg(feature = "gui")]
+    Gui {
+        /// Path to the timeline database (default: ~/.dashcam/timeline.db)
+        #[arg(long)]
+        db: Option<std::path::PathBuf>,
+        /// Prices CSV (model,in,out; dollars per 1M tokens) for dollar costs
+        #[arg(long)]
+        prices: Option<String>,
+    },
 }
 
 mod tui;
+#[cfg(feature = "gui")]
+mod gui;
+
+fn resolve_prices(prices: Option<String>) -> Vec<dashcam::usage::PriceRow> {
+    let text = match prices {
+        Some(p) => match std::fs::read_to_string(&p) {
+            Ok(t) => Some(t),
+            Err(e) => { eprintln!("prices: {e}"); std::process::exit(2); }
+        },
+        None => std::env::var("DASHCAM_PRICES").ok().and_then(|p| std::fs::read_to_string(p).ok()),
+    };
+    text.map(|t| dashcam::usage::parse_prices(&t)).unwrap_or_default()
+}
 
 fn default_db() -> PathBuf {
     if let Some(home) = std::env::var_os("HOME") {
@@ -243,16 +266,18 @@ fn main() {
     let db_path = cli.db.unwrap_or_else(default_db);
 
     match cli.command {
+#[cfg(feature = "gui")]
+        Command::Gui { db, prices } => {
+            let db_path = db.unwrap_or_else(default_db);
+            let price_rows = resolve_prices(prices);
+            if let Err(e) = gui::run(db_path, price_rows) {
+                eprintln!("gui: {e}");
+                std::process::exit(2);
+            }
+        }
         Command::Tui { db, prices } => {
             let db_path = db.unwrap_or_else(default_db);
-            let prices_text = match prices {
-                Some(p) => match std::fs::read_to_string(&p) {
-                    Ok(t) => Some(t),
-                    Err(e) => { eprintln!("prices: {e}"); std::process::exit(2); }
-                },
-                None => std::env::var("DASHCAM_PRICES").ok().and_then(|p| std::fs::read_to_string(p).ok()),
-            };
-            let price_rows = prices_text.map(|t| dashcam::usage::parse_prices(&t)).unwrap_or_default();
+            let price_rows = resolve_prices(prices);
             if let Err(e) = tui::run(db_path, price_rows) {
                 eprintln!("tui: {e}");
                 std::process::exit(2);
